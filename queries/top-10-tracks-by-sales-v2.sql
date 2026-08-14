@@ -1,0 +1,49 @@
+-- determines top 10 tracks by sales ignoring ties, because there is very little variation in sales so a lot of tracks tie, also this version includes the artist's name, which sounds simple but requires 2 extra joins to make work becuse of the nature of this database
+
+
+WITH INVOICEJOININVOICELINE AS (
+    SELECT
+        TRACKID,
+        coalesce(UNITPRICE, 0) AS UNITPRICE,
+        coalesce(QUANTITY, 0) AS QUANTITY
+    FROM INVOICE INNER JOIN INVOICELINE
+        ON INVOICE.INVOICEID = INVOICELINE.INVOICEID
+),
+
+TRACKSALES AS (
+    SELECT
+        TRACK.TRACKID,
+        TRACK.ALBUMID,
+        coalesce(TRACK.NAME, "Unknown Track") AS NAME,
+        coalesce(
+            sum(
+                INVOICEJOININVOICELINE.QUANTITY
+                * INVOICEJOININVOICELINE.UNITPRICE
+            ),
+            0
+        ) AS TOTAL
+    FROM TRACK INNER JOIN INVOICEJOININVOICELINE
+        ON TRACK.TRACKID = INVOICEJOININVOICELINE.TRACKID
+    GROUP BY TRACK.TRACKID
+    ORDER BY TOTAL DESC
+),
+
+TRACKSALESALBUM AS (
+    SELECT
+        TRACKSALES.TRACKID,
+        ALBUM.ALBUMID,
+        ALBUM.ARTISTID,
+        TRACKSALES.NAME AS TRACKNAME,
+        TRACKSALES.TOTAL AS SALES
+    FROM TRACKSALES INNER JOIN ALBUM
+        ON TRACKSALES.ALBUMID = ALBUM.ALBUMID
+)
+
+SELECT
+    TRACKSALESALBUM.TRACKNAME,
+    TRACKSALESALBUM.SALES,
+    coalesce(ARTIST.NAME, "Unknown") AS ARTISTNAME
+FROM TRACKSALESALBUM LEFT JOIN ARTIST
+    ON TRACKSALESALBUM.ARTISTID = ARTIST.ARTISTID
+ORDER BY TRACKSALESALBUM.SALES DESC
+LIMIT 10

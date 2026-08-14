@@ -1,0 +1,8 @@
+{
+    "table_name": "Invoice",
+    "date_column": "InvoiceDate",
+    "monthly": true,
+    "column_to_pivot": "BillingCountry",
+    "column_to_agg": "Total",
+    "aggfunc": "sum"
+}
